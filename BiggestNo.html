@@ -1,0 +1,17 @@
+<html>
+<head>
+<title>Divisor</title>
+</head>
+<body>
+<h3>The greatest number ≤ 1000 that is divisible by 99</h3>
+
+<script>
+var loop;
+for (loop = 1000; loop >= 0; loop--) {
+    if (loop % 99 == 0)
+        break;
+}
+document.write("Result: " + loop);
+</script>
+</body>
+</html>

@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>College Library System — Demo</title>
+  <style>
+    :root{--accent:#2563eb;--muted:#6b7280;--bg:#f8fafc}
+    *{box-sizing:border-box;font-family:Inter,Segoe UI,system-ui,Arial}
+    body{margin:0;background:var(--bg);color:#111}
+    header{background:#fff;border-bottom:1px solid #e6edf3;padding:14px 20px;display:flex;align-items:center;justify-content:space-between}
+    header h1{margin:0;font-size:18px}
+    .container{max-width:1100px;margin:20px auto;padding:0 18px}
+    .grid{display:grid;grid-template-columns:1fr 320px;gap:18px}
+    .card{background:#fff;border:1px solid #e6edf3;padding:16px;border-radius:8px}
+    input,select,button,textarea{font-family:inherit}
+    .searchRow{display:flex;gap:8px}
+    .searchRow input{flex:1;padding:10px;border:1px solid #d1e3ff;border-radius:6px}
+    .searchRow button{background:var(--accent);color:#fff;border:0;padding:10px 14px;border-radius:6px}
+    .bookList{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+    .book{display:flex;justify-content:space-between;align-items:center;padding:10px;border-radius:6px;border:1px dashed #eef6ff}
+    .meta{font-size:13px;color:var(--muted)}
+    nav .btn{background:transparent;border:1px solid #d1e3ff;padding:8px 10px;border-radius:6px;margin-left:8px}
+    .small{font-size:12px;color:var(--muted)}
+    .actions button{margin-left:6px}
+    .rightCol .card{margin-bottom:12px}
+    table{width:100%;border-collapse:collapse}
+    table th,table td{padding:8px;border-bottom:1px solid #f1f5f9;text-align:left}
+    .flex{display:flex;gap:8px;align-items:center}
+    .hidden{display:none}
+    .badge{background:#eef2ff;color:#1e3a8a;padding:4px 8px;border-radius:999px;font-size:12px}
+    footer{max-width:1100px;margin:18px auto;color:var(--muted);font-size:13px}
+    /* modal */
+    .modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.4)}
+    .modal .dialog{width:720px;max-width:95%;background:#fff;padding:18px;border-radius:8px}
+    .row{display:flex;gap:8px}
+    label{font-size:13px;color:var(--muted)}
+    input[type=text],input[type=password],select,textarea{padding:8px;border:1px solid #e6eef9;border-radius:6px;width:100%}
+    .muted{color:var(--muted)}
+    .adminArea{display:flex;flex-direction:column;gap:8px}
+    .controls{display:flex;gap:8px;flex-wrap:wrap}
+    .linklike{background:transparent;border:0;color:var(--accent);cursor:pointer}
+    .danger{background:#fee2e2;color:#991b1b;border:0;padding:6px 8px;border-radius:6px}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>College Library System (Demo)</h1>
+    <div>
+      <span id="who" class="small muted">Not signed in</span>
+      <button id="openLogin" class="btn">Login / Register</button>
+      <button id="openAdmin" class="btn">Admin</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="grid">
+      <section>
+        <div class="card">
+          <div class="row" style="align-items:center;justify-content:space-between">
+            <div><strong>Catalog</strong><div class="small muted">Search books, filter by year/semester</div></div>
+            <div class="controls">
+              <select id="filterYear"><option value="any">All Years</option></select>
+              <select id="filterSem"><option value="any">All Semesters</option></select>
+              <button id="resetFilters" class="linklike">Reset</button>
+            </div>
+          </div>
+
+          <div style="margin-top:12px" class="searchRow">
+            <input id="q" placeholder="Search by title, author, ISBN or subject" />
+            <button id="searchBtn">Search</button>
+          </div>
+
+          <div id="bookList" class="bookList"></div>
+
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <strong>My Borrow History</strong>
+          <div id="myHistory" class="small muted">Sign in to view your borrow history</div>
+        </div>
+
+      </section>
+
+      <aside class="rightCol">
+        <div class="card">
+          <strong>Quick Actions</strong>
+          <div style="margin-top:8px" class="flex">
+            <button id="viewAll" class="linklike">View All Books</button>
+            <button id="viewIssued" class="linklike">Issued Books</button>
+            <button id="exportData" class="linklike">Export (JSON)</button>
+          </div>
+          <hr style="margin:12px 0" />
+          <div><strong>Search material</strong><div class="small muted">Filter by year/semester and download material</div></div>
+          <div style="margin-top:10px">
+            <select id="matYear"></select>
+            <select id="matSem"></select>
+            <button id="searchMaterial" class="linklike">Search</button>
+          </div>
+          <div id="materialList" style="margin-top:10px"></div>
+        </div>
+
+        <div class="card">
+          <strong>Admin Dashboard</strong>
+          <div class="small muted">Use "Admin" (top-right) to open admin login. Default: admin/admin123</div>
+          <div style="margin-top:8px" id="adminPanel" class="hidden adminArea">
+            <button id="addBookBtn">Add Book</button>
+            <button id="manageUsersBtn">Manage Users</button>
+            <button id="viewAllIssuedBtn">View Issued</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer>
+    This demo stores data in your browser (localStorage). Refreshing will keep data. Not secure — intended for demo/college use only.
+  </footer>
+
+  <!-- Modal area (login/register/detail/add/update) -->
+  <div id="modalRoot" class="hidden"></div>
+
+  <script>
+    /* ------------------ Simple data model using localStorage ------------------ */
+    const DB_KEY = 'lib_demo_db_v1';
+    const AUTH_KEY = 'lib_demo_auth';
+
+    function defaultData(){
+      return {
+        books: [
+          {id:1,title:'Introduction to Algorithms',author:'Cormen',isbn:'0262033844',year:3,semester:1,copies:3,subject:'Algorithms',material:true},
+          {id:2,title:'Computer Networks',author:'Tanenbaum',isbn:'0132126958',year:2,semester:2,copies:2,subject:'Networking',material:true},
+          {id:3,title:'Digital Design',author:'M. Morris Mano',isbn:'0131989267',year:1,semester:1,copies:1,subject:'Digital'},
+          {id:4,title:'Database System Concepts',author:'Silberschatz',isbn:'0073523321',year:3,semester:2,copies:2,subject:'DBMS',material:true}
+        ],
+        users: [
+          {id:1,name:'Alice',email:'alice@example.com',role:'student'},
+          {id:2,name:'Bob',email:'bob@example.com',role:'student'},
+          {id:999,name:'Admin',email:'admin@local',role:'admin'}
+        ],
+        issued: [] // {bookId,userId,issueDate,expDate,returned,returnDate,fine}
+      };
+    }
+
+    function loadDB(){
+      const raw = localStorage.getItem(DB_KEY);
+      if(!raw) { const d = defaultData(); saveDB(d); return d; }
+      try{ return JSON.parse(raw);}catch(e){const d=defaultData();saveDB(d);return d}
+    }
+    function saveDB(db){ localStorage.setItem(DB_KEY,JSON.stringify(db)); }
+
+    const db = loadDB();
+
+    /* ------------------ Auth (simple) ------------------ */
+    function currentUser(){
+      const s = localStorage.getItem(AUTH_KEY); if(!s) return null; try{return JSON.parse(s);}catch(e){return null}
+    }
+    function setCurrentUser(u){ if(u) localStorage.setItem(AUTH_KEY,JSON.stringify(u)); else localStorage.removeItem(AUTH_KEY); renderWho(); renderHistory(); renderAdminPanel(); }
+
+    function renderWho(){ const w = document.getElementById('who'); const u = currentUser(); if(u) w.textContent = u.name + ' ('+u.role+')'; else w.textContent = 'Not signed in'; }
+
+    /* ------------------ Utilities ------------------ */
+    function el(tag, cls, txt){ const e=document.createElement(tag); if(cls) e.className=cls; if(txt!==undefined) e.textContent=txt; return e }
+    function formatDate(d){ const dt = new Date(d); return dt.toLocaleDateString(); }
+    function daysBetween(a,b){ return Math.ceil((b-a)/(1000*60*60*24)); }
+
+    /* ------------------ Rendering the catalog ------------------ */
+    function bookCard(b){
+      const wrap = el('div','book');
+      const left = document.createElement('div');
+      left.innerHTML = `<strong>${b.title}</strong><div class="meta">${b.author} • ${b.subject} • ISBN: ${b.isbn}</div>`;
+      const right = document.createElement('div');
+      right.className='flex';
+      const copies = el('div','small muted', 'Copies: '+b.copies);
+      const view = el('button','','View'); view.className='linklike'; view.onclick = ()=>openDetails(b.id);
+      right.appendChild(copies); right.appendChild(view);
+      // if user is admin show edit
+      const u = currentUser(); if(u && u.role==='admin'){
+        const edit = el('button','','Edit'); edit.className='linklike'; edit.onclick = ()=>openEditBook(b.id);
+        const del = el('button','','Delete'); del.className='danger'; del.onclick = ()=>{ if(confirm('Delete this book?')){ deleteBook(b.id); }};
+        right.appendChild(edit); right.appendChild(del);
+      } else {
+        // allow issue if logged in and copies>0
+        if(u && u.role==='student'){
+          const issue = el('button','','Issue'); issue.className='linklike'; issue.onclick = ()=>issueBookToCurrent(b.id);
+          right.appendChild(issue);
+        }
+      }
+      wrap.appendChild(left); wrap.appendChild(right);
+      return wrap;
+    }
+
+    function renderList(list){ const root = document.getElementById('bookList'); root.innerHTML=''; if(list.length===0) root.innerHTML='<div class="small muted">No books found</div>';
+      list.forEach(b=>root.appendChild(bookCard(b)));
+    }
+
+    function searchBooks(){ const q = document.getElementById('q').value.trim().toLowerCase(); const year = document.getElementById('filterYear').value; const sem = document.getElementById('filterSem').value; let res = db.books.filter(b=>{
+        if(year!=='any' && String(b.year)!==year) return false; if(sem!=='any' && String(b.semester)!==sem) return false;
+        if(!q) return true;
+        return (b.title+b.author+b.isbn+b.subject).toLowerCase().includes(q);
+      }); renderList(res);
+    }
+
+    document.getElementById('searchBtn').addEventListener('click',searchBooks);
+    document.getElementById('q').addEventListener('keyup',e=>{ if(e.key==='Enter') searchBooks(); });
+
+    /* ------------------ Details Modal ------------------ */
+    function openDetails(bookId){ const b = db.books.find(x=>x.id===bookId); if(!b) return alert('Book not found');
+      showModal(`<div class=dialog><h3>${b.title}</h3>
+        <div class="muted">Author: ${b.author} • ISBN: ${b.isbn} • Subject: ${b.subject}</div>
+        <p style="margin-top:12px">Year: ${b.year || '-'} | Semester: ${b.semester || '-'} | Copies: ${b.copies}</p>
+        <div style="margin-top:12px" class="flex">
+          <button id="modalClose">Close</button>
+          ${b.material ? '<button id="downloadMat">Download Material</button>':''}
+          <button id="modalIssue">Issue</button>
+        </div>
+      </div>`, ()=>{
+        document.getElementById('modalClose').onclick = ()=>closeModal();
+        if(document.getElementById('downloadMat')) document.getElementById('downloadMat').onclick = ()=>downloadMaterial(b);
+        document.getElementById('modalIssue').onclick = ()=>{ const u = currentUser(); if(!u) return alert('Sign in to issue'); if(u.role!=='student') return alert('Only students can borrow.'); issueBook(b.id,u.id); closeModal(); }
+      });
+    }
+
+    function downloadMaterial(book){ if(!book.material){return alert('No material available');}
+      // create a simple PDF-like blob (txt) as placeholder
+      const blob = new Blob([`Material for ${book.title}\nAuthor: ${book.author}`],{type:'text/plain'});
+      const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=url; a.download = (book.title+'-material.txt'); document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    }
+
+    /* ------------------ Issue / Return / Fines ------------------ */
+    function issueBook(bookId,userId){ const book = db.books.find(b=>b.id===bookId); if(!book) return alert('Book missing'); if(book.copies<=0) return alert('No copies available');
+      const now = new Date(); const exp = new Date(now.getTime() + 14*24*60*60*1000); // 14 days
+      db.issued.push({id:Date.now(),bookId,userId,issueDate:now.toISOString(),expDate:exp.toISOString(),returned:false});
+      book.copies -= 1; saveDB(db); alert('Issued successfully. Due: '+formatDate(exp)); renderAll();
+    }
+
+    function issueBookToCurrent(bookId){ const u = currentUser(); if(!u) return alert('Sign in first'); issueBook(bookId,u.id); }
+
+    function returnBook(issuedId){ const rec = db.issued.find(x=>x.id===issuedId); if(!rec) return; if(rec.returned) return alert('Already returned');
+      const now = new Date(); rec.returned=true; rec.returnDate = now.toISOString();
+      // fine calculation
+      const exp = new Date(rec.expDate); let fine = 0; if(now>exp){ const days = daysBetween(exp,now); fine = days * 5; }
+      rec.fine = fine; // add copies back
+      const book = db.books.find(b=>b.id===rec.bookId); if(book) book.copies += 1; saveDB(db); alert('Book returned. Fine: Rs. '+fine);
+      renderAll();
+    }
+
+    function makeFine(issuedId,amount){ const rec = db.issued.find(x=>x.id===issuedId); if(!rec) return; rec.fine = amount; saveDB(db); renderAll(); }
+
+    /* ------------------ Admin operations ------------------ */
+    function openAdminLogin(){ showModal(`<div class=dialog><h3>Admin Login</h3>
+        <div><label>Email</label><input id="adminEmail" value="admin@local" /></div>
+        <div><label>Password</label><input id="adminPass" type="password" value="admin123" /></div>
+        <div style="margin-top:10px"><button id="adminLoginBtn">Login</button> <button id="adminCancel">Cancel</button></div>
+      </div>`, ()=>{
+        document.getElementById('adminCancel').onclick = closeModal;
+        document.getElementById('adminLoginBtn').onclick = ()=>{
+          const e = document.getElementById('adminEmail').value.trim(); const p = document.getElementById('adminPass').value;
+          // demo: fixed password admin123
+          if(e==='admin@local' && p==='admin123'){
+            // sign in as admin (create admin user if missing)
+            let adm = db.users.find(u=>u.role==='admin'); if(!adm){ adm={id:999,name:'Admin',email:e,role:'admin'}; db.users.push(adm); saveDB(db); }
+            setCurrentUser({id:999,name:'Admin',email:e,role:'admin'}); closeModal(); alert('Signed in as admin');
+          } else alert('Invalid admin credentials in demo');
+        }
+      }); }
+
+    function renderAdminPanel(){ const p = document.getElementById('adminPanel'); const u = currentUser(); if(u && u.role==='admin') p.classList.remove('hidden'); else p.classList.add('hidden'); }
+
+    function openEditBook(bookId){ const b = db.books.find(x=>x.id===bookId); if(!b) return; showModal(`<div class=dialog><h3>Edit Book</h3>
+        <div><label>Title</label><input id="e_title" value="${escapeHtml(b.title)}" /></div>
+        <div><label>Author</label><input id="e_author" value="${escapeHtml(b.author)}" /></div>
+        <div class="row"><div style="flex:1"><label>Year</label><input id="e_year" value="${b.year||''}" /></div><div style="flex:1"><label>Sem</label><input id="e_sem" value="${b.semester||''}" /></div></div>
+        <div><label>ISBN</label><input id="e_isbn" value="${b.isbn||''}" /></div>
+        <div><label>Copies</label><input id="e_copies" value="${b.copies||1}" /></div>
+        <div style="margin-top:10px"><button id="saveEdit">Save</button> <button id="cancelEdit">Cancel</button></div>
+      </div>`, ()=>{
+        document.getElementById('cancelEdit').onclick = closeModal;
+        document.getElementById('saveEdit').onclick = ()=>{
+          b.title = document.getElementById('e_title').value; b.author=document.getElementById('e_author').value; b.year = parseInt(document.getElementById('e_year').value)||b.year; b.semester = parseInt(document.getElementById('e_sem').value)||b.semester; b.isbn=document.getElementById('e_isbn').value; b.copies = parseInt(document.getElementById('e_copies').value)||1; saveDB(db); closeModal(); renderAll(); }
+      }); }
+
+    function deleteBook(bookId){ db.books = db.books.filter(b=>b.id!==bookId); // also remove issues
+      db.issued = db.issued.filter(i=>i.bookId!==bookId); saveDB(db); renderAll(); }
+
+    function addBookForm(){ showModal(`<div class=dialog><h3>Add Book</h3>
+      <div><label>Title</label><input id="a_title" /></div>
+      <div><label>Author</label><input id="a_author" /></div>
+      <div class="row"><div style="flex:1"><label>Year</label><input id="a_year" /></div><div style="flex:1"><label>Semester</label><input id="a_sem" /></div></div>
+      <div><label>ISBN</label><input id="a_isbn" /></div>
+      <div><label>Copies</label><input id="a_copies" value="1" /></div>
+      <div style="margin-top:10px"><button id="createBook">Create</button> <button id="cancelCreate">Cancel</button></div>
+      </div>`, ()=>{
+        document.getElementById('cancelCreate').onclick = closeModal;
+        document.getElementById('createBook').onclick = ()=>{
+          const t=document.getElementById('a_title').value.trim(); if(!t) return alert('title required');
+          const b={id:Date.now(),title:t,author:document.getElementById('a_author').value,year:parseInt(document.getElementById('a_year').value)||null,semester:parseInt(document.getElementById('a_sem').value)||null,isbn:document.getElementById('a_isbn').value,copies:parseInt(document.getElementById('a_copies').value)||1}; db.books.push(b); saveDB(db); closeModal(); renderAll(); }
+      }); }
+
+    function manageUsers(){ let rows = db.users.map(u=>`<tr><td>${u.id}</td><td>${u.name}</td><td>${u.email}</td><td>${u.role}</td></tr>`).join('');
+      showModal(`<div class=dialog><h3>Users</h3><table><thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th></tr></thead><tbody>${rows}</tbody></table><div style="margin-top:10px"><button id="closeUsers">Close</button></div></div>`,()=>{document.getElementById('closeUsers').onclick=closeModal}); }
+
+    function viewIssued(){ const rows = db.issued.map(r=>{ const b=db.books.find(x=>x.id===r.bookId) || {}; const u=db.users.find(x=>x.id===r.userId) || {}; return `<tr><td>${r.id}</td><td>${b.title||'—'}</td><td>${u.name||'—'}</td><td>${formatDate(r.issueDate)}</td><td>${formatDate(r.expDate)}</td><td>${r.returned?formatDate(r.returnDate):'<button data-id="'+r.id+'" class="retBtn">Return</button>'}</td><td>Rs.${r.fine||0}</td></tr>`}).join('');
+      showModal(`<div class=dialog style="max-width:900px"><h3>Issued Records</h3><table><thead><tr><th>ID</th><th>Book</th><th>User</th><th>Issued</th><th>Due</th><th>Returned</th><th>Fine</th></tr></thead><tbody>${rows}</tbody></table><div style="margin-top:8px"><button id="closeIss">Close</button></div></div>
